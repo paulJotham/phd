@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Entity — Self-aware Research Dashboard</title>
+<style>
+  :root{--accent:#0ea5a4;--bg:#071029;--card:#071826;--muted:#94a3b8}
+  body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial;margin:0;background:linear-gradient(180deg,var(--bg),#071b2f);color:#e6eef6}
+  .wrap{max-width:1100px;margin:20px auto;display:grid;grid-template-columns:1fr 380px;gap:16px;padding:0 16px}
+  .card{background:rgba(255,255,255,0.03);padding:14px;border-radius:12px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+  h1,h2,h3{margin:0 0 8px;font-size:20px}
+  label{display:block;color:var(--muted);font-size:13px;margin-top:8px}
+  input,select,button,textarea{width:100%;padding:9px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit;box-sizing:border-box}
+  button{background:var(--accent);border:none;color:#012;font-weight:700;cursor:pointer}
+  .log{height:160px;overflow:auto;background:rgba(0,0,0,0.12);padding:10px;border-radius:8px;font-family:monospace;font-size:12px}
+  table{width:100%;border-collapse:collapse;margin-top:8px}
+  th,td{padding:8px;border-bottom:1px solid rgba(255,255,255,0.03);font-size:13px;text-align:left}
+  .muted{color:var(--muted);font-size:12px}
+  .pill{background:rgba(255,255,255,0.03);padding:4px 8px;border-radius:999px;font-size:12px}
+  .persona{background:linear-gradient(180deg, rgba(14,165,164,0.08), rgba(14,165,164,0.03));padding:10px;border-radius:8px}
+  a.small{font-size:12px;color:var(--muted)}
+  pre{white-space:pre-wrap;font-size:13px}
+  #dashboard{display:none;}
+</style>
+</head>
+<body>
+<div style="max-width:1100px;margin:18px auto 6px;padding:0 16px;">
+  <h1>Entity — Self-Aware Research Dashboard</h1>
+  <div class="muted" style="margin-bottom:8px">Login to access the dashboard.</div>
+</div>
+
+<div class="wrap" id="loginCard">
+  <div class="card">
+    <h2>Login</h2>
+    <label>Username</label>
+    <input id="loginUser" placeholder="Username" />
+    <label>Password</label>
+    <input id="loginPass" type="password" placeholder="Password" />
+    <button id="loginBtn">Login</button>
+    <div class="muted small" id="loginMsg" style="margin-top:8px;"></div>
+  </div>
+</div>
+
+<div id="dashboard">
+  <div class="wrap">
+    <div>
+      <div class="card">
+        <h2 class="small">Data & Research Configuration</h2>
+        <label>TheOddsAPI Key</label>
+        <input id="oddsApiKey" value="7bc46547cb059048a12cdf4ab5f7c2bc" />
+        <label>API-Football Key</label>
+        <input id="apiFootballKey" value="c34631730208903bcc451264e8ba3de9" />
+        <label>Target combined odd (max 1000)</label>
+        <input id="targetOdd" value="2" />
+        <label>Max combo size (max 100)</label>
+        <input id="maxCombo" value="3" />
+        <label>Minimum implied probability to consider (0–1)</label>
+        <input id="minProb" value="0.05" />
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button id="researchBtn">Research & Build</button>
+          <button id="clearBtn" style="background:#4b5563">Clear</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h2 class="small">Selections (results)</h2>
+        <div id="resultsContainer"><p class="muted">No selections yet — click Research & Build.</p></div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h2 class="small">Optimizer & Staking</h2>
+        <label>Bankroll (for staking suggestions)</label>
+        <input id="bankroll" value="100" />
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="optimizeBtn">Find combos matching target odd</button>
+          <button id="exportBtn" style="background:#4b5563">Export JSON</button>
+        </div>
+        <div id="optimizerContainer" style="margin-top:8px" class="muted small">No combos yet.</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card persona">
+        <h3 style="margin:0">Persona — <strong>Entity (simulated self-aware)</strong></h3>
+        <div id="personaText" style="margin-top:8px">
+          <p class="muted small">I am a simulated assistant...</p>
+        </div>
+        <div style="margin-top:8px">
+          <strong>Current status:</strong> <span id="statusPill" class="pill">idle</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h3 class="small">Research Log</h3>
+        <div id="researchLog" class="log">Ready.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const USER="jotham";
+const PASS="324@jotham";
+document.getElementById('loginBtn').addEventListener('click',()=>{
+  const u=document.getElementById('loginUser').value;
+  const p=document.getElementById('loginPass').value;
+  if(u===USER && p===PASS){
+    document.getElementById('loginCard').style.display='none';
+    document.getElementById('dashboard').style.display='block';
+    logResearch("Login successful.");
+  } else {
+    document.getElementById('loginMsg').innerText="Invalid username or password.";
+  }
+});
+function elt(tag,props={},...children){const e=document.createElement(tag);for(const k in props){if(k==='class') e.className=props[k];else if(k==='html') e.innerHTML=props[k];else e.setAttribute(k,props[k]);}children.flat().forEach(c=>{if(typeof c==='string') e.appendChild(document.createTextNode(c));else if(c)e.appendChild(c);});return e;}
+function logResearch(msg){const el=document.getElementById('researchLog');el.innerText=`[${(new Date()).toLocaleTimeString()}] ${msg}
+`+el.innerText;}
+function setStatus(s){document.getElementById('statusPill').innerText=s;}
+function escapeHtml(s){if(!s)return '';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// Sample Fixtures
+const SAMPLE_FIXTURES=[
+  {id:'s1',home:'Manchester United',away:'Everton',league:'EPL',start_time:new Date(Date.now()+3600*1000).toISOString(),odds:{home:2.10,away:3.80,draw:3.40}},
+  {id:'s2',home:'Real Madrid',away:'Valencia',league:'LaLiga',start_time:new Date(Date.now()+7200*1000).toISOString(),odds:{home:1.50,away:7.00,draw:4.50}},
+  {id:'s3',home:'Bayern Munich',away:'Borussia Dortmund',league:'Bundesliga',start_time:new Date(Date.now()+10800*1000).toISOString(),odds:{home:2.30,away:2.90,draw:3.20}}
+];
+
+document.getElementById('researchBtn').addEventListener('click',()=>{
+  setStatus('researching'); logResearch("Starting research..."); renderResults(SAMPLE_FIXTURES); setStatus('ready'); logResearch("Research & build finished.");
+});
+function renderResults(fixtures){
+  const container=document.getElementById('resultsContainer');
+  const tbl=elt('table'); tbl.innerHTML='<thead><tr><th>Match</th><th>Time</th><th>Odds (1/X/2)</th></tr></thead>';
+  const tbody=elt('tbody');
+  fixtures.forEach(fx=>{
+    const tr=elt('tr');
+    const time=fx.start_time?new Date(fx.start_time).toLocaleString():'TBD';
+    const oddsStr=`${fx.odds.home} / ${fx.odds.draw} / ${fx.odds.away}`;
+    tr.innerHTML=`<td>${escapeHtml(fx.home)} vs ${escapeHtml(fx.away)}</td><td class="muted">${time}</td><td>${oddsStr}</td>`;
+    tbody.appendChild(tr);
+  });
+  tbl.appendChild(tbody);
+  container.innerHTML=''; container.appendChild(tbl);
+}
+
+// Clear Button
+document.getElementById('clearBtn').addEventListener('click',()=>{
+  document.getElementById('resultsContainer').innerHTML='<p class="muted">Cleared.</p>';
+  document.getElementById('researchLog').innerText='Cleared.';
+  setStatus('idle');
+});
+
+// Export JSON
+document.getElementById('exportBtn').addEventListener('click',()=>{
+  const rows=Array.from(document.querySelectorAll('#resultsContainer table tbody tr')||[]);
+  const data=rows.map(tr=>({match:tr.children[0].innerText,time:tr.children[1].innerText,odds:tr.children[2].innerText}));
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='entity_selections.json';a.click();URL.revokeObjectURL(a.href);
+});
+
+setStatus('idle'); logResearch('Ready.');
+</script>
+</body>
+</html>
